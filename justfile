@@ -105,6 +105,36 @@ new year day:
 # Start a day: `input`, then `new` only if that worked, e.g. `just go 2026 1`.
 go year day: (input year day) (new year day)
 
+# Wait for a day to unlock, then `go` and open the puzzle and solution, e.g. `just start 2026 1`.
+start year day:
+    #!/usr/bin/env bash
+    # Waits until a few seconds after the puzzle unlocks, downloads the
+    # input (trying again a few times if the site is busy), creates the
+    # solution from the template, then opens the puzzle in the browser and
+    # the solution in $TINSEL_EDITOR (default `cursor`).
+    set -euo pipefail
+    if [[ ! "{{year}}" =~ ^[0-9]{4}$ || ! "{{day}}" =~ ^[0-9]{1,2}$ ]]; then
+        echo "usage: just start YEAR DAY" >&2; exit 1
+    fi
+    day=$((10#{{day}}))
+    # Five seconds after 05:00 UTC, to allow for a clock that's a little fast.
+    unlock=$(printf '%s-12-%02d 05:00:05' {{year}} $day)
+    at=$(date -j -u -f '%Y-%m-%d %H:%M:%S' "$unlock" +%s 2>/dev/null || date -u -d "$unlock" +%s)
+    if (( $(date +%s) < at )); then
+        echo "waiting for $unlock UTC ($(( (at - $(date +%s) + 59) / 60 )) minutes); Ctrl-C to stop"
+        # Short sleeps, checking the clock each time: a single long `sleep`
+        # would wake late if the computer slept in the meantime.
+        while (( $(date +%s) < at )); do sleep $(( at - $(date +%s) < 30 ? at - $(date +%s) : 30 )); done
+    fi
+    for try in 1 2 3 4 5; do
+        if just input {{year}} $day; then break; fi
+        if (( try == 5 )); then exit 1; fi
+        echo "trying again in 10 seconds" >&2; sleep 10
+    done
+    just new {{year}} $day
+    open "https://adventofcode.com/{{year}}/day/$day" 2>/dev/null || xdg-open "https://adventofcode.com/{{year}}/day/$day"
+    ${TINSEL_EDITOR:-cursor} "$(printf 'tests/aoc%s/day%02d.tin' {{year}} $day)"
+
 # Download a day's puzzle input with curl, e.g. `just input 2026 1`.
 input year day:
     #!/usr/bin/env bash
