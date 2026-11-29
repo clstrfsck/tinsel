@@ -274,7 +274,9 @@ fn a_bad_prefixed_literal_is_one_error() {
 
 /// A quest program (SPEC 2.5) in a directory of its own, `dir`, with an
 /// input file for each of `parts` (part N's text is `inN`), giving the
-/// program's path.
+/// program's path. The quest is 99, which Everybody Codes never has: the
+/// runner looks for inputs in every parent directory too, so a real quest
+/// would find the repository's own `input/` once that quest is solved.
 fn quest(dir: &str, src: &str, parts: &[usize]) -> String {
     let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
         .join("quests")
@@ -283,14 +285,14 @@ fn quest(dir: &str, src: &str, parts: &[usize]) -> String {
     let inputs = root.join("input").join("ec2024");
     std::fs::create_dir_all(&inputs).expect("input directory");
     for k in parts {
-        std::fs::write(inputs.join(format!("q07p{k}.txt")), format!("in{k}\n")).expect("input");
+        std::fs::write(inputs.join(format!("q99p{k}.txt")), format!("in{k}\n")).expect("input");
     }
-    let path = root.join("q07.tin");
+    let path = root.join("q99.tin");
     std::fs::write(&path, src).expect("program");
     path.to_str().expect("utf-8 path").to_string()
 }
 
-const QUEST: &str = "quest 2024.7\n\npart1 = input.trim\npart2 = input.trim\npart3 = input.trim\n";
+const QUEST: &str = "quest 2024.99\n\npart1 = input.trim\npart2 = input.trim\npart3 = input.trim\n";
 
 #[test]
 fn each_quest_part_reads_its_own_input() {
@@ -309,11 +311,11 @@ fn a_quest_part_without_its_input_is_skipped_with_a_note() {
     assert!(ok, "{err}");
     assert_eq!(out, "part1: in1\n");
     assert!(
-        err.contains("part2: no input yet (input/ec2024/q07p2.txt)"),
+        err.contains("part2: no input yet (input/ec2024/q99p2.txt)"),
         "{err}"
     );
     assert!(
-        err.contains("part3: no input yet (input/ec2024/q07p3.txt)"),
+        err.contains("part3: no input yet (input/ec2024/q99p3.txt)"),
         "{err}"
     );
 }
@@ -446,7 +448,7 @@ fn quest_answers_are_checked_part_by_part() {
     assert!(ok, "{out}");
     assert!(out.contains("skip"), "{out}");
     assert!(
-        out.contains("answers \"answers part3\" (no input file input/ec2024/q07p3.txt found)"),
+        out.contains("answers \"answers part3\" (no input file input/ec2024/q99p3.txt found)"),
         "{out}"
     );
     assert!(out.ends_with("2 passed, 0 failed, 1 skipped\n"), "{out}");
