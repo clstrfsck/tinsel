@@ -1,0 +1,40 @@
+day 2026.1
+
+# A list of container IDs, one per line.
+# Part 1: the product of the three IDs that appear most often.
+# Part 2: the product of the three IDs that appear least often.
+
+example """
+57
+57
+55
+57
+76
+78
+57
+45
+43
+78
+43
+76
+43
+78
+57
+45
+57
+76
+43
+43
+76
+"""
+  part1 = 186276
+  part2 = 193050
+
+answers
+  part1 = 138371296
+  part2 = 445611491
+
+by_count = input.ints.counts.items.sort_by(.1).map(.0)
+
+part1 = by_count[-3..].product
+part2 = by_count[..<3].product
