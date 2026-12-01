@@ -34,7 +34,7 @@ answers
   part1 = 138371296
   part2 = 445611491
 
-by_count = input.ints.counts.items.sort_by(.1).map(.0)
+by_count = input.ints.counts.items.sort_by(.1)
 
-part1 = by_count[-3..].product
-part2 = by_count[..<3].product
+part1 = by_count[-3..].map(.0).product
+part2 = by_count[..<3].map(.0).product
