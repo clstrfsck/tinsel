@@ -1,0 +1,64 @@
+day 2026.2
+
+# Waypoints repeat red, orange, yellow, green, blue, violet. Starting at
+# red, each letter of the program sends the robot to the next waypoint of
+# that colour, always moving forwards.
+# Part 1: the total distance travelled.
+# Part 2: the same, after reordering the program so that each move goes as
+# far as possible.
+
+example """
+obbvb
+"""
+  part1 = 16
+
+example """
+roygbv
+"""
+  part1 = 11
+
+example """
+vbgyor
+"""
+  part1 = 30
+
+example """
+vvvvvv
+"""
+  part1 = 35
+
+example """
+rybryb
+"""
+  part2 = 32
+
+example """
+vrvbvg
+"""
+  part2 = 33
+
+example """
+groovyyoyo
+"""
+  part2 = 55
+
+example """
+roygbvroygbvroygbv
+"""
+  part2 = 103
+
+answers
+  part1 = 3856
+  part2 = 6415
+  
+program = [0] ++ input.trim.chars.map("roygbv".index(_))
+step(from, to) = (to - from - 1) % 6 + 1
+distance(stops) = stops.pairs.map(step).sum
+
+part1 = distance(program)
+part2 = distance(program.sort_by(-_ % 6))
+
+# Golfing with folds and closed form solution for part 2.
+# ps = input.trim.chars.map("roygbv".index(_))
+# part1 = ps.fold(0, _1 + 6 - (_1 - _2) % 6)
+# part2 = 6 * ps.len - ps.map(-_ % 6).max
