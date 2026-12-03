@@ -1,0 +1,172 @@
+day 2026.3
+
+# A map of trees (#) and ground (.).
+# Part 1: how many grid-aligned squares have a tree at each of their four
+# corners.
+# Part 2: the same, counting squares at any rotation.
+
+example """
+#...#
+.....
+.....
+.....
+#...#
+"""
+  part1 = 1
+  part2 = 1
+
+example """
+.#..#
+.....
+.....
+.#..#
+.....
+"""
+  part1 = 1
+
+example """
+.....
+.....
+.##..
+.##..
+.....
+"""
+  part1 = 1
+
+example """
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+"""
+  part1 = 1
+  part2 = 5
+
+example """
+#..#
+.##.
+.##.
+#..#
+"""
+  part1 = 2
+
+example """
+#...#
+.....
+..#.#
+.....
+#.#.#
+"""
+  part1 = 2
+
+example """
+#...#..
+.......
+..#...#
+.......
+#...#..
+.......
+..#...#
+"""
+  part1 = 2
+
+example """
+.##..
+.##.#
+.....
+#.##.
+..##.
+"""
+  part1 = 2
+
+example """
+#.#.#
+.....
+#.#.#
+.....
+#.#.#
+"""
+  part1 = 5
+
+example """
+#####
+#####
+#####
+#####
+#####
+"""
+  part1 = 30
+
+example """
+.#...
+....#
+.....
+#....
+...#.
+"""
+  part2 = 1
+
+example """
+..#..
+.....
+#...#
+.....
+..#..
+"""
+  part2 = 1
+
+example """
+....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+"""
+  part2 = 1
+
+example """
+#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+"""
+  part2 = 6
+
+example """
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+"""
+  part2 = 6
+
+example """
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+"""
+  part2 = 196
+
+answers
+  part1 = 312
+  part2 = 1417
+
+t = input.grid.where('#')
+sq = [b - a for (a, b) in t.combos(2) let c = cw(b - a) 
+      if a + c in t and b + c in t]
+
+part1 = sq.count(_.1 == 0)
+part2 = sq.len / 2
