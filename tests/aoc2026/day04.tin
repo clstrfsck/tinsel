@@ -1,0 +1,53 @@
+day 2026.4
+
+# Each line is a barcode of colours, with ? where the colour is unreadable.
+# A printer repeats a list of instructions to fill the barcode's length, so
+# the cost of a barcode is the shortest period that fits its known colours.
+# Part 1: the total cost of every barcode.
+# Part 2: the cost of the one barcode made by joining all the lines.
+
+example """
+rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???
+"""
+  part1 = 16
+
+example """
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+"""
+  part2 = 16
+
+answers
+  part1 = 8142
+  part2 = 1799
+
+cost(code) = (1..code.len).first(fits)
+  where
+    known = [(i, c) for (i, c) in code.enumerate if c != '?']
+    fits(p) = loop(known, {})
+      where
+        loop([], _) = true
+        loop([(i, c), ..rest], seen) = match seen.get(i % p)
+          none => loop(rest, seen.set(i % p, c))
+          d when d == c => loop(rest, seen)
+          _ => false
+
+part1 = input.lines.map(cost).sum
+part2 = cost(input.lines.join)
