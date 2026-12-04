@@ -457,6 +457,56 @@ through the runtime per item (about 12 ns each). This is where 2018 day
   building `Tup::Two` and `Tup::Three` directly, 2026-11-20): 0.8% over
   the corpus, within the noise.
 
+## Parallelism, an experiment for after December
+
+### Automatic parallel evaluation (added 2026-12-04)
+
+Tinsel is pure and its values are immutable, so any two independent
+evaluations may run in either order with the same result (SPEC 8). That
+makes parallelism semantically free; the obstacles are all in the
+implementation and in one observable ordering rule.
+
+- **The blocker is `Rc`.** Values are `Rc<Heap>` (`src/value/word.rs`),
+  17 `use std::rc::Rc` in `src/` and no `Arc` at all, and `imbl`'s
+  `OrdMap`/`OrdSet` are the single-threaded flavour. Nothing can cross a
+  thread until those become `Arc`, and atomic refcounting then slows
+  down every program, including the single-threaded majority.
+  **Measure that penalty first, on the benchmark set, as a go/no-go,**
+  the way closure compilation was parked at 1.07x (branch `closure-eval`).
+  If it costs more than a few percent it probably sinks the idea.
+- **Memo tables are shared mutable state:** `Memo` (`src/eval.rs`),
+  `memo_table` (`src/ir/interp.rs`), reached from both the IR
+  interpreter and the native runtime (`src/native/rt.rs`). Since
+  memoization never changes a result (SPEC 8.1), repeating work is
+  safe, so per-thread tables with no sharing are the simplest correct
+  answer; a concurrent map is the alternative.
+- **It must hold on all three engines** (CLAUDE.md). Cranelift-compiled
+  code calling a runtime that assumes one thread is the fiddliest part.
+- **One spec rule is in the way.** SPEC 9.2 promises that a lazy chain
+  calls its functions element by element, "so `dbg` output comes in that
+  order, and a chain that fails for two elements reports the first
+  failure in that order". Parallel evaluation breaks both halves. Either
+  exclude chains containing `dbg` from parallelism, or change that
+  wording; a decision for the user, not an implementation detail.
+- **Where it would pay, in increasing difficulty:**
+  - **The `example` checks, and the parts in `run`.** Already
+    independent, no language semantics involved, and no `Arc` needed if
+    each check gets its own evaluator. `tests/support/parallel.rs`
+    already exists for the harness (`tests/run_tin_parallel.rs`). In a
+    `day` program the parts share constants (SPEC 2.7), so only the
+    examples are trivially independent.
+  - **`map` over a materialised collection,** the best in-language
+    candidate: `input.lines.map(solve)` (2026 day 4), one `bfs` per
+    node (EC 2024 quest 18).
+  - **General auto-parallelism:** needs a cost model Tinsel can't
+    easily have, since it cannot know what one element will cost. A
+    size threshold is the usual compromise, and it will sometimes lose.
+- **Expected gain: narrow.** Nearly every solution is already well
+  under a second natively, and the slow ones (EC quest 5 at 3.6 s,
+  quest 7 at 2.6 s) are tail-recursive loops, which are inherently
+  sequential, not parallel maps. The `Arc` cost would be paid
+  everywhere, the gain earned in a few places.
+
 ## Library ideas, for after December
 
 Not native-backend work, but recorded here so the next round can find
@@ -533,6 +583,44 @@ the hand-written code it would replace.
   step is uncommon in puzzles, and 3.6 s is acceptable; the payoff is
   only if the move-out analysis also helps other nested updates (a list
   of lists or a map of lists changed at one element each step).
+
+### `convolve(xs, ys)`, an exact integer convolution (added 2026-12-04)
+
+- **Seen in:** AoC 2026 day 4 (the shortest repeat length that fits a
+  barcode with `?` wildcards). The accepted solution scans candidate
+  lengths and gives up at the first conflict, which is O(n x answer):
+  0.04 s native on the real input, where almost every wrong length
+  fails within a few colours. An O(n log n) method exists: a length `p`
+  fails exactly when two different known colours lie a multiple of `p`
+  apart, so one correlation gives every bad distance at once, and each
+  length then checks its multiples (a harmonic sum).
+- **What:** a native `convolve(xs, ys)` on lists of ints, in SPEC 9.5,
+  returning the exact `xs.len + ys.len - 1` sums. Inside, an iterative
+  number-theoretic transform (prime 998244353, root 3) in `i64`
+  arithmetic; where a result could exceed that prime, several primes
+  recombined with the existing `crt`. No new type, no floats (SPEC 1,
+  Q3), and the result is exact because Tinsel's ints are arbitrary
+  precision.
+- **A `.tin` library can already do it, slowly:** a recursive NTT in
+  plain Tinsel does the real n = 20000 part 2 in 2.0 s native, and
+  beats the scan on adversarial input (n = 8000: 0.20 s against
+  2.20 s). The twiddle factors must come from a running product
+  (`scan`), not `w ** j`, or every butterfly pays a bigint
+  exponentiation and the transform never finishes. So this is a speed
+  question, not a capability gap: a native builtin would be about
+  10-20 ms (an iterative NTT in pure Python does the same work in
+  1.8 s), but 2 s already meets SPEC 1's "finishes in seconds".
+- **Gain:** none on this puzzle. The scan wins on the real input
+  (0.04 s against the transform's 2.0 s), because AoC inputs don't
+  defeat the early exit. The transform only wins when the sole conflict
+  sits at the end, as in `"r" * (n - 1) ++ "g"`, where the scan becomes
+  quadratic.
+- **Hold until:** a second puzzle whose real input defeats the O(n^2)
+  method, as `find_all` is being held. Day 4 2026 is the first
+  candidate and does not qualify on its own; nothing else in nearly 300
+  solutions has wanted a convolution. If one does, weigh a shared
+  `ntt.tin` (no spec or engine work, 2 s) against a native builtin
+  (10-20 ms) before writing the spec entry.
 
 ## Error message ideas, for after December
 
