@@ -1,0 +1,30 @@
+day 2026.5
+
+# A microwave's display starts at 0, and each button changes it.
+# Part 1: the sum of every number reachable in at most three presses.
+# Part 2: the sum of every number reachable at all, where a press that
+# would show more than four digits does nothing instead.
+
+example """
+[9] [*9] [/2] [1->9] [oct] [bksp]
+"""
+  part1 = 4268
+  part2 = 35332647
+
+answers
+  part1 = 21013
+  part2 = 39895704
+
+buttons = [b for "[{b}]" in input.words]
+
+press(v, "oct") = int(str(v, 8))
+press(v, "bksp") = v / 10
+press(v, "*{a:int}") = v * a
+press(v, "/{a:int}") = v / a
+press(v, "{a}->{b}") = int(str(v).replace(a, b))
+press(v, "{a:int}") = int("{v}{a}")
+
+next(v) = buttons.map(press(v, _))
+
+part1 = iterate({0}, s => s | set(s.map(next).flatten), times: 3).sum
+part2 = bfs(0, v => next(v).filter(_ < 10000)).keys.sum
