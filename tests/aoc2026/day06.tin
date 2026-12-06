@@ -1,0 +1,77 @@
+day 2026.6
+
+# Each line lists a light and the lights it is wired to. The wiring forms a
+# square grid, so the four corners are the lights with only two neighbours.
+# Part 1: the ID of the light in the middle of the grid.
+# Part 2: after orienting the grid so lights 1, 2 and 3 sit at given
+# coordinates, where light 2026 ends up.
+
+example """
+7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3
+"""
+  part1 = 6
+  with targets = [(1, (11, 20)), (2, (10, 22)), (3, (12, 20))]
+  with wanted = 7
+  part2 = (12, 22)
+
+answers
+  part1 = 1313
+  part2 = (46, 56)
+
+nbrs = (wires ++ wires.map((a, b) => (b, a))).group_by(.0, .1)
+  where
+    wires = [(a, b) for "{a:int}-{rest}" in input.lines for b in rest.split(",").map(int)]
+corners = nbrs.keys.filter(nbrs[_].len == 2)
+
+part1 = bfs_from(corners, nbrs[_]).items.max_by(.1).0
+
+targets = [(1, (47, 30)), (2, (29, 59)), (3, (56, 35))]
+wanted = 2026
+
+# This is my first attempt at part 2.  It's brute-force in the sense that
+# it tries every possible orientation, but it is easy to understand and
+# not especially slow at around 1ms on a MacBook M3.
+# max_coord = isqrt(nbrs.len) - 1
+# place = { v: ((d0[v] - d1[v] + max_coord) / 2, (d0[v] + d1[v] - max_coord) / 2) for v in nbrs.keys }
+#   where
+#     d0 = bfs(corners[0], nbrs[_])
+#     d1 = bfs(adjacent, nbrs[_])
+#     adjacent = corners.drop(1).first(d0[_] == max_coord)
+
+# turns = [p => p, p => cw(p), p => cw(cw(p)), p => cw(cw(cw(p)))]
+# flips = [p => p, (x, y) => (y, x)]
+# moves = [p => turn(flip(p)) for turn in turns for flip in flips]
+
+# fits(move) = targets.all((id, at) => move(place[id]) + shift == at)
+#   where
+#     shift = targets[0].1 - move(place[targets[0].0])
+
+# part2 = good(place[wanted]) + targets[0].1 - good(place[targets[0].0])
+#   where
+#     good = moves.first(fits)
+
+# The distances from two edge-sharing corners are the grid turned 45° with
+# each axis scaled by sqrt(2).  As a result, the matrix has determinant 2.
+# The inverse divides by that 2, so a final coordinate is half an integer
+# combination of the two distances.
+# The three reference lights determine the affine map onto the given
+# coordinates. Because `solve` only returns integer coefficients, we
+# multiply both sides by the determinant to keep them both integer. The
+# known positions are doubled, and the dot product is then halved to undo
+# that.
+part2 = (apply(xs), apply(ys)) / 2
+  where
+    d0 = bfs(corners[0], nbrs[_])
+    max_coord = isqrt(nbrs.len) - 1
+    d1 = bfs(corners.drop(1).first(d0[_] == max_coord), nbrs[_])
+    skew(v) = [d0[v], d1[v], 1]
+    rows = targets.map((id, _) => skew(id))
+    xs = solve(rows, targets.map((_, at) => at.0 * 2))
+    ys = solve(rows, targets.map((_, at) => at.1 * 2))
+    apply(cs) = zip(cs, skew(wanted)).map(_1 * _2).sum
