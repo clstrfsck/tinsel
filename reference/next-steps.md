@@ -622,6 +622,34 @@ the hand-written code it would replace.
   `ntt.tin` (no spec or engine work, 2 s) against a native builtin
   (10-20 ms) before writing the spec entry.
 
+## CLI behaviour ideas, for after December
+
+### `run` warns when a part disagrees with its `answers` block (added 2026-12-06)
+
+- **Seen in:** AoC 2026 day 6, golfing the already-solved code.  An edit
+  made `part1` return 1314 while the `answers` block held 1313, and
+  `tinsel run` printed `part1: 1314` with no complaint.  `run` checks
+  `example` blocks but not `answers` (SPEC 2.4/2.7), so a wrong answer
+  slips through when the correct one is sitting in the same file.  The
+  right tool for a solved problem is `tinsel test`, but `run` is the
+  habit, so the mismatch was silent.
+- **What:** when `run` computes a `partN` for which the `answers` block
+  defines a value, and the two differ, print a one-line note on stderr,
+  e.g. `note: answers block expects part1 = 1313`.  A **note, not a
+  failure**: `run` must still produce and print the answer and still
+  exit successfully, because its primary use is getting the answer
+  before one is known, when the block is empty.  It fires only when an
+  answer is recorded and the input file exists (the same condition under
+  which `test` checks `answers`, SPEC 2.4).
+- **Why not fail:** failing would break `run` as the "give me the
+  answer" tool the moment an answer is recorded, and would differ from
+  its behaviour on an unsolved part.  The split stays: `run` computes,
+  `test` checks.  The note just turns a silent footgun into a visible
+  one.
+- **Needs:** SPEC 2.7 wording for the note (and a mention in 2.4), plus
+  a CLI test pinning it.  It touches the runner, so `just check` rather
+  than the single-file shortcut.
+
 ## Error message ideas, for after December
 
 Changes to messages only, with no change to what programs mean, except
