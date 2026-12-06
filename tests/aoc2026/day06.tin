@@ -24,37 +24,14 @@ answers
   part1 = 1313
   part2 = (46, 56)
 
-nbrs = (wires ++ wires.map((a, b) => (b, a))).group_by(.0, .1)
-  where
-    wires = [(a, b) for "{a:int}-{rest}" in input.lines for b in rest.split(",").map(int)]
+nbrs = [(x, y) for "{a:int}-{rest}" in input.lines for b in rest.split(",").map(int)
+        for (x, y) in [(a, b), (b, a)]].group_by(.0, .1)
 corners = nbrs.keys.filter(nbrs[_].len == 2)
+max_coord = isqrt(nbrs.len) - 1
+d0 = bfs(corners[0], nbrs[_])
+d1 = bfs(corners.drop(1).first(d0[_] == max_coord), nbrs[_])
 
-part1 = bfs_from(corners, nbrs[_]).items.max_by(.1).0
-
-targets = [(1, (47, 30)), (2, (29, 59)), (3, (56, 35))]
-wanted = 2026
-
-# This is my first attempt at part 2.  It's brute-force in the sense that
-# it tries every possible orientation, but it is easy to understand and
-# not especially slow at around 1ms on a MacBook M3.
-# max_coord = isqrt(nbrs.len) - 1
-# place = { v: ((d0[v] - d1[v] + max_coord) / 2, (d0[v] + d1[v] - max_coord) / 2) for v in nbrs.keys }
-#   where
-#     d0 = bfs(corners[0], nbrs[_])
-#     d1 = bfs(adjacent, nbrs[_])
-#     adjacent = corners.drop(1).first(d0[_] == max_coord)
-
-# turns = [p => p, p => cw(p), p => cw(cw(p)), p => cw(cw(cw(p)))]
-# flips = [p => p, (x, y) => (y, x)]
-# moves = [p => turn(flip(p)) for turn in turns for flip in flips]
-
-# fits(move) = targets.all((id, at) => move(place[id]) + shift == at)
-#   where
-#     shift = targets[0].1 - move(place[targets[0].0])
-
-# part2 = good(place[wanted]) + targets[0].1 - good(place[targets[0].0])
-#   where
-#     good = moves.first(fits)
+part1 = nbrs.keys.first(d0[_] == d1[_] == max_coord)
 
 # The distances from two edge-sharing corners are the grid turned 45° with
 # each axis scaled by sqrt(2).  As a result, the matrix has determinant 2.
@@ -62,14 +39,13 @@ wanted = 2026
 # combination of the two distances.
 # The three reference lights determine the affine map onto the given
 # coordinates. Because `solve` only returns integer coefficients, we
-# multiply both sides by the determinant to keep them both integer. The
-# known positions are doubled, and the dot product is then halved to undo
-# that.
+# multiply both sides by the determinant to keep them both integer.  We
+# later halve the dot product to undo that.
+targets = [(1, (47, 30)), (2, (29, 59)), (3, (56, 35))]
+wanted = 2026
+
 part2 = (apply(xs), apply(ys)) / 2
   where
-    d0 = bfs(corners[0], nbrs[_])
-    max_coord = isqrt(nbrs.len) - 1
-    d1 = bfs(corners.drop(1).first(d0[_] == max_coord), nbrs[_])
     skew(v) = [d0[v], d1[v], 1]
     rows = targets.map((id, _) => skew(id))
     xs = solve(rows, targets.map((_, at) => at.0 * 2))
