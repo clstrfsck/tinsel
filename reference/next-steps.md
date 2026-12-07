@@ -513,6 +513,35 @@ Not native-backend work, but recorded here so the next round can find
 them. Each needs a spec entry proposed first, and a measurement against
 the hand-written code it would replace.
 
+### `grid(w, h, fill)`, a grid of one repeated cell (added 2026-12-07)
+
+- **Asked for by:** another Tinsel user, who wanted
+  `g = grid(xsize, ysize, fill)` to make a w-by-h grid with every cell
+  set to `fill`.
+- **Why it comes up:** puzzles that build a grid from scratch and then
+  write into it (`g.set`), rather than parsing one from the input, have
+  no blank-grid constructor.  Today you fake it by making text and
+  calling `.grid`, e.g. `("#".repeat(w) ++ "\n").repeat(h).grid` or
+  `[".".repeat(w) for _ in 0..<h].join("\n").grid`.  Both work but read
+  as string tricks, not "a w-by-h grid of this cell".
+- **What:** `grid(w, h, fill)` returning a `grid` of width `w` and
+  height `h` with every cell `fill`.  The existing constructors are
+  `s.grid` and `s.grid(f)` (SPEC 9.3), which build from text; this is
+  the from-dimensions form, next to them.  Natural questions for the
+  spec wording: whether `fill` may be any value or only a `char` (the
+  text constructors give char grids; `s.grid(f)` allows any cell, so any
+  value is consistent), and whether `w` or `h` of 0 is allowed (an empty
+  grid) or an error.
+- **Gain:** small but broad.  Unlike the other library ideas here it is
+  not tied to one puzzle; it is a missing obvious constructor, so the
+  bar is "is the idiom awkward enough", not "has a second puzzle wanted
+  it".  The current `.repeat.grid` idiom is awkward enough to be worth
+  replacing, and the function is tiny.
+- **Before adding:** propose the SPEC 9.3 wording (the `fill`-type and
+  zero-size questions above), and a `docs/library.md` entry with
+  examples; measure nothing, since it replaces a known idiom rather than
+  competing with one.
+
 ### Kruskal-style `joins(nodes, edges)` (added 2026-11-21)
 
 - **What:** a library function in SPEC 9.7, next to `components`. Given
@@ -583,6 +612,51 @@ the hand-written code it would replace.
   step is uncommon in puzzles, and 3.6 s is acceptable; the payoff is
   only if the move-out analysis also helps other nested updates (a list
   of lists or a map of lists changed at one element each step).
+
+### `solve` reporting the determined variables (added 2026-12-07)
+
+- **Seen in:** AoC 2026 day 7 part 2.  The whole document is one linear
+  system: 820 equations over 926 names, because 185 names are defined
+  twice and each pair is a second equation.  The wanted value, `X`, is
+  referenced once and never defined, so following references cannot
+  reach it; only elimination can.
+- **Why `solve` can't be used today:** the system is underdetermined
+  (rank 820 of 926 names), so `solve` returns `none`.  But in the
+  reduced form **618 of the 926 variables are uniquely determined**,
+  `X` among them, and `X`'s pivot row has zero coefficients on every
+  free variable.  `solve` computes all of that and then throws it away:
+  the `rank < n` early return (`src/builtins/numbers.rs`, in the
+  Gauss-Jordan pass) is the only obstacle.  Measured: `solve` reduces
+  the full 820x926 matrix and returns `none` in 0.28 s, and building
+  that dense matrix in Tinsel costs 0.04 s, so neither the elimination
+  nor the representation is the problem.
+- **What:** a named argument that asks for the determined variables
+  instead of all-or-nothing, e.g.
+  `solve(rows, rhs, partial: true)` returning a map from column index
+  to value, omitting the free ones (and omitting, or refusing, a
+  determined variable whose value is not an integer).  Day 7 part 2
+  would become a few lines reading `X`'s column out of that map,
+  replacing 24 lines of hand-written fraction-free elimination with
+  pivot selection.
+- **Why this shape:** it is a *report more* change, not a new algorithm
+  or a new type.  The default stays exactly as it is, so the seven
+  existing `solve` callers in the corpus are unaffected, and `solve`
+  already accepts more equations than unknowns
+  (`solve([[1,0],[0,1],[1,1]], [2,3,5]) == [2,3]` in
+  tests/features/maths.tin), so this only relaxes the underdetermined
+  case.  Keeping the matrix-of-ints interface means no opinion about how
+  the caller names variables.
+- **Gain:** one puzzle so far, which is the same bar `convolve` and
+  `joins` are held to.  The difference is cost: this is a small
+  relaxation of an existing builtin rather than a new primitive, so it
+  is cheap and low risk.  Hold for a second puzzle, but prefer it over
+  the other two if one arrives.
+- **Not fixed by this:** the dense representation.  820x926 is 760k
+  cells, fine here, but a much larger system would want sparse input.
+  Leave that until something needs it.  Also worth saying plainly: this
+  would not have saved the day-7 solve.  The real work was noticing that
+  the duplicate definitions make the document a linear system; no
+  library change substitutes for that.
 
 ### `convolve(xs, ys)`, an exact integer convolution (added 2026-12-04)
 
