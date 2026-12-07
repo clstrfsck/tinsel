@@ -1,0 +1,63 @@
+day 2026.7
+
+# Locations are defined by name, each either at fixed coordinates, offset
+# from another location, or halfway between two others. Most of the
+# instructions are irrelevant, so only what SHOVEL depends on is worked out.
+# Part 1: the coordinates of SHOVEL.
+# Part 2: the coordinates of X, which is named but never defined.
+
+example """
+A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B
+"""
+  part1 = (10185, 13797)
+
+answers
+  part1 = (10364, 15127)
+  part2 = (17387, 11625)
+
+rules = { name: rule for "{name} is {rule}" in input.lines }
+
+place("at {x:int},{y:int}") = (x, y)
+place("{dx:int},{dy:int} from {of}") = (dx, dy) + at(of)
+place("between {a} and {b}") = (at(a) + at(b)) / 2
+
+at(name) = place(rules[name])
+
+part1 = at("SHOVEL")
+
+equation("at {x:int},{y:int}", n) = ({n: 2}, (2 * x, 2 * y))
+equation("{dx:int},{dy:int} from {m}", n) = (bump({n: 2}, m, -2), (2 * dx, 2 * dy))
+equation("between {a} and {b}", n) = (bump(bump({n: 2}, a, -1), b, -1), (0, 0))
+
+bump(coeffs, k, d) = if c == 0 then coeffs.remove(k) else coeffs.set(k, c)
+  where
+    c = coeffs.get(k, 0) + d
+
+equations = [equation(rule, name) for "{name} is {rule}" in input.lines]
+
+eliminate(eqs) = match eqs.first(e => e.0.keys == ["X"])
+    none => eliminate(step(eqs))
+    (coeffs, rhs) => rhs / coeffs["X"]
+
+step(es) = [without(v, pivot, e) for e in es if e != pivot]
+  where
+    pivot = es.filter(e => e.0.keys.any(_ != "X")).min_by(e => e.0.len)
+    v = pivot.0.keys.first(_ != "X")
+
+without(v, pivot, e) = if v in e.0 then reduced else e
+  where
+    pc = pivot.0[v]
+    k = e.0[v]
+    terms = (e.0.keys ++ pivot.0.keys).uniq
+              .map(n => (n, pc * e.0.get(n, 0) - k * pivot.0.get(n, 0)))
+              .filter((_, c) => c != 0)
+    reduced = ({ n: c for (n, c) in terms }, pc * e.1 - k * pivot.1)
+
+part2 = eliminate(equations)
