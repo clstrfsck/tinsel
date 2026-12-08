@@ -95,9 +95,9 @@ Then run "Developer: Reload Window". A link made earlier under another
 name, such as `local.tinsel-0.2.0`, points at the same folder and keeps
 working.
 
-Or package a `.vsix` with
-`npx @vscode/vsce package --allow-missing-repository --skip-license`, and
-install it with `code --install-extension` or `cursor --install-extension`.
+Or package a `.vsix` with `just vsix`, and install it with
+`code --install-extension` or `cursor --install-extension`
+(`just vsix-install` does both for VS Code).
 
 ## Changing the extension
 

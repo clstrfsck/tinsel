@@ -179,6 +179,17 @@ input year day:
 doc name="": release
     ./target/release/tinsel doc {{name}}
 
+# The extension has no dependencies, so vsce needn't ask npm for them, and
+# the README's link to the top-level README stays relative.
 # Package the VS Code extension as a .vsix (needs Node.js; downloads vsce).
 vsix:
-    cd editors/vscode && npx @vscode/vsce package --allow-missing-repository --skip-license
+    cd editors/vscode && npx @vscode/vsce package --allow-missing-repository --skip-license --no-rewrite-relative-links --no-dependencies
+
+# Uses `code` from PATH, or the macOS app's copy of it.
+# Package the extension and install it into VS Code, replacing any copy.
+vsix-install: vsix
+    #!/usr/bin/env bash
+    set -euo pipefail
+    code=$(command -v code || echo "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code")
+    version=$(node -p 'require("./editors/vscode/package.json").version')
+    "$code" --install-extension "editors/vscode/tinsel-$version.vsix" --force

@@ -399,11 +399,17 @@ ln -s "$PWD/editors/vscode" ~/.vscode/extensions/local.tinsel
 ln -s "$PWD/editors/vscode" ~/.cursor/extensions/local.tinsel
 ```
 
-Then restart the editor, or run "Developer: Reload Window" from the Command
-Palette. After that, a change to the extension takes effect on the next
-reload. A link made for an earlier version, such as
-`local.tinsel-0.1.0`, points at the same folder, so reloading is enough to
-pick up a new version.
+Make the link while the editor is running, so that it notices the new
+folder and records the extension's version in its list of installed
+extensions (`extensions.json` in the same folder). Then run "Developer:
+Reload Window" from the Command Palette. After that, a change to the
+extension takes effect on the next reload.
+
+Recent versions of Cursor (3.33 and later, built on VS Code 1.147)
+remove, at startup, any extension whose version doesn't match that list.
+A link made while the editor was closed is never recorded, and changing
+`version` in `package.json` stops the recorded entry matching, so either
+one gets the extension removed. If that happens, use option 2.
 
 On Windows, copy the folder instead, or make a directory link from a
 Command Prompt opened in the repository root:
@@ -418,21 +424,28 @@ To uninstall, delete the link and reload the window.
 ### Option 2: package and install a `.vsix`
 
 Package the extension with Microsoft's `vsce` tool. This needs Node.js;
-`npx` downloads `vsce` the first time. The two flags stop `vsce` from
-asking about the missing repository URL and the licence file, which is at
-the repository root rather than in the extension's folder:
+`npx` downloads `vsce` the first time:
 
 ```sh
-cd editors/vscode
-npx @vscode/vsce package --allow-missing-repository --skip-license
+just vsix
 ```
 
-This writes `tinsel-0.5.0.vsix`. Install it from the command line:
+The recipe passes `vsce` four flags. Two stop it asking about the missing
+repository URL and the licence file, which is at the repository root
+rather than in the extension's folder. `--no-rewrite-relative-links` keeps
+the README's link to this file relative, since without a repository URL
+`vsce` can't make it absolute. `--no-dependencies` skips asking npm for
+dependencies, since the extension has none.
+
+This writes `editors/vscode/tinsel-0.5.1.vsix`. Install it from the
+command line:
 
 ```sh
-code --install-extension tinsel-0.5.0.vsix      # VS Code
-cursor --install-extension tinsel-0.5.0.vsix    # Cursor
+code --install-extension editors/vscode/tinsel-0.5.1.vsix      # VS Code
+cursor --install-extension editors/vscode/tinsel-0.5.1.vsix    # Cursor
 ```
+
+`just vsix-install` does both steps for VS Code.
 
 Or open the Extensions view, click the `...` menu at the top of the view,
 choose "Install from VSIX...", and pick the file. This works in both
