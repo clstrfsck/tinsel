@@ -1,0 +1,35 @@
+day 2026.8
+
+# A seed string grows in steps: step n copies the n letters starting at
+# the nth letter, reversed, onto the end.
+# Part 1: the password, read from the grown string at a given position.
+# Part 2: the same, 100000000000000 letters further on.
+
+example """
+Seed: abcde
+Password start: 60
+Password length: 8
+"""
+  part1 = "dceacbed"
+  part2 = "edebcaac"
+
+answers
+  part1 = "mdjtkvmdqwdjwvmd"
+  part2 = "wtkvvwjdqwtkdmvw"
+
+"""
+Seed: {seed}
+Password start: {start:int}
+Password length: {length:int}""" = input.trim
+
+letter(p) when p < seed.len = seed[p]
+letter(p) = letter(2 * n - 2 - j)
+  where
+    q = p - seed.len
+    n = (isqrt(8 * q + 1) + 1) / 2
+    j = q - n * (n - 1) / 2
+
+password(at, len) = (at - 1 ..< at - 1 + len).map(letter).join
+
+part1 = password(start, length)
+part2 = password(start + 100_000_000_000_000, length)
