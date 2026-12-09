@@ -567,6 +567,18 @@ the hand-written code it would replace.
     use `take_while` on the edge sequence.
   - Groups after the first n candidate pairs, rejected pairs included
     (2025 day 8 part 1), stay a `components` job.
+- **A union-find puzzle that `joins` doesn't cover (added 2026-12-09):**
+  AoC 2026 day 9 part 2 (the single loop). Its no-early-loop rule asks,
+  between rounds of deductions, whether an undecided edge's two tiles
+  are already in one chain. A solution that keeps a union-find that
+  grows with each connection answers that in constant time. Ours
+  rebuilds `components` each round (about 30 rounds over 19,020 tiles;
+  part 2 takes 0.87 s native). `joins` yields accepted edges from one
+  sequence and can't answer "same group?" between rounds, and a pure
+  function that rebuilds the groups each round is no better than
+  `components`. The gain would be speed, not lines, and it would need
+  the union-find value type set aside above. Weigh it when settling
+  the design.
 - **Open questions:**
   - **Name:** `joins` (the result), `kruskal` (the algorithm, like
     `bfs` and `dijkstra`) or `spanning` (the outcome).
