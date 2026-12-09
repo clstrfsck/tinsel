@@ -1,0 +1,97 @@
+day 2026.9
+
+# A circuit board of traces, obstructions (#) and damaged traces (.).
+# Every trace connects in exactly two directions, each to a trace that
+# connects back.
+# Part 1: deduce what damaged traces you can, then add up the print time
+# of every known trace, its base time times its position factor.
+# Part 2: the same, when the traces must form a single closed loop.
+
+example """
+...#..
+......
+F...F.
+L..7..
+......
+...#..
+"""
+  part1 = 290521
+  part2 = 662985
+
+example """
+F-7
+|#|
+L-J
+"""
+  part1 = 50104
+
+example """
+..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+..........
+"""
+  part1 = 1853455
+  part2 = 2663193
+
+answers
+  part1 = 7959231091
+
+board = input.grid
+dirs = [N, E, S, W]
+shapes = {'|': {N, S}, '-': {E, W}, 'F': {S, E}, '7': {S, W}, 'L': {N, E}, 'J': {N, W}}
+shape_of = {ds: c for (c, ds) in shapes.items}
+base_time = {'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
+
+tiles = board.positions.filter(board[_] != '#')
+damaged = tiles.filter(board[_] == '.')
+
+edge(p, d) = 2 * p + d
+
+fact(p, d) =
+  if board.get(p + d) in [none, '#'] then false
+  else if board[p] in shapes then d in shapes[board[p]]
+  else none
+
+start = {edge(p, d): f for p in tiles for d in dirs let f: bool = fact(p, d)}
+
+deduce(known) = known | {e: rest for p in damaged
+                         let es = dirs.map(edge(p, _))
+                         let vs = es.map(known.get(_))
+                         let rest: bool = if vs.count(_ == true) == 2 then false
+                                    else if vs.count(_ == false) == 2 then true
+                                    else none
+                         for e in es if e not in known}
+
+joined(known, p) = [p + d for d in dirs if known.get(edge(p, d)) == true]
+
+close_off(known) = known | {edge(a, b - a): false
+                            for chain in components(tiles, joined(known, _))
+                            if chain.len < tiles.len
+                            let [a, b] = [p for p in chain if joined(known, p).len == 1]
+                            if b - a in dirs and edge(a, b - a) not in known}
+
+shape(known, p) = if dirs.all(edge(p, _) in known)
+                  then shape_of[{d for d in dirs if known[edge(p, d)]}]
+                  else none
+
+print_time(known) = [base_time[c] * (1 + y + 1000 * x)
+                     for (x, y) in tiles let c = shape(known, (x, y)) if c != none].sum
+
+drawn = {'|': '│', '-': '─', 'F': '╭', '7': '╮', 'L': '╰', 'J': '╯'}
+picture(known) = [[if board[(x, y)] == '#' then '░'
+                   else drawn.get(shape(known, (x, y)), '·')
+                   for x in 0..<board.width].join
+                  for y in 0..<board.height].join("\n")
+
+deduced = fixpoint(start, deduce)
+loop = fixpoint(start, known => deduce(close_off(known)))
+
+part1 = print_time(deduced)
+part2 = print_time(loop)
