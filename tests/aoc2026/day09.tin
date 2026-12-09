@@ -91,7 +91,7 @@ picture(known) = [[if board[(x, y)] == '#' then '░'
                   for y in 0..<board.height].join("\n")
 
 deduced = fixpoint(start, deduce)
-loop = fixpoint(start, known => deduce(close_off(known)))
+loop = fixpoint(deduced, known => deduce(close_off(known)))
 
 part1 = print_time(deduced)
 part2 = print_time(loop)
