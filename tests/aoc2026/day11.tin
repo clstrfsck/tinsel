@@ -1,0 +1,48 @@
+day 2026.11
+
+# A program for a machine with one register, acc. Each line either adds a
+# number to acc or subtracts acc from a number, optionally only when acc
+# is below or above some value.
+# Part 1: acc after running the program once, starting from 2026.
+# Part 2: how many starting values (any int) end with acc = 2026.
+
+example """
+acc = acc + 48 if acc < 460
+acc = 1538 - acc
+acc = 2109 - acc if acc > 1055
+acc = acc + 513
+acc = acc + -8 if acc > 1554
+acc = 3937 - acc
+acc = 4773 - acc if acc > 2385
+acc = acc + 1 if acc > 2380
+acc = 4765 - acc if acc < 2382
+acc = acc + -1 if acc < 2384
+acc = 4769 - acc if acc < 2385
+acc = acc + -359
+"""
+  part1 = 3545
+  part2 = 40
+
+answers
+  part1 = 15206733
+  part2 = 134650287810228
+
+step(acc, "{op} if acc < {y:int}") = if acc < y then step(acc, op) else acc
+step(acc, "{op} if acc > {y:int}") = if acc > y then step(acc, op) else acc
+step(acc, "acc = acc + {x:int}") = acc + x
+step(acc, "acc = {x:int} - acc") = x - acc
+
+run(acc) = input.lines.fold(acc, step)
+
+part1 = run(2026)
+
+undo(s, "acc = acc + {x:int}") = rangeset(s.ranges.map(r => r.min - x..r.max - x))
+undo(s, "acc = {x:int} - acc") = rangeset(s.ranges.map(r => x - r.max..x - r.min))
+
+holds(s, '<', y) = rangeset(s.ranges.map(r => r.min..min(r.max, y - 1)))
+holds(s, '>', y) = rangeset(s.ranges.map(r => max(r.min, y + 1)..r.max))
+
+before(s, "{op} if acc {c:char} {y:int}") = holds(undo(s, op), c, y) | (s - holds(s, c, y))
+before(s, op) = undo(s, op)
+
+part2 = input.lines.reverse.fold(rangeset([2026]), before).len
