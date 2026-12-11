@@ -1,0 +1,63 @@
+day 2026.10
+
+# Regions of maze, each with robots (@) and shelters (S) among paths (.)
+# and crystals (#). Every robot has its own walled-off pen holding one
+# shelter, so no robot ever gets in another's way.
+# Part 1: the product, over regions, of the moves to shelter every robot.
+# Part 2: the same, when each move is broadcast to every robot in the
+# region at once, and a robot facing a crystal stays where it is.
+
+example """
+###################
+#@#...#@....#@....#
+#.#.#.#.###.#.#####
+#...#.#.#.#.#.#...#
+#.#####.#.#.#.#.#.#
+#....S#...#S#...#S#
+###################
+
+#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#.....#.#...#.#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################
+
+#########################
+#@..#...#@....#.#@......#
+#.#.#.#.#.#####.#.#.#####
+#.#...#.#.#.....#.#.....#
+#.#######.#.###.#.#####.#
+#...#...#.#...#.#.#...#.#
+#.#.#.###.###.#.#.###.#.#
+#.#....S#.....#S#...#..S#
+#########################
+"""
+  part1 = 48384
+  part2 = 11424
+
+answers
+  part1 = 45164500992
+  part2 = 946033200
+
+regions = input.blocks.map(.grid)
+
+shelter_dists(board) = bfs_from(board.where('S'), p => board.nbrs4(p).filter(board[_] != '#'))
+
+moves(board) = [dists[robot] for robot in board.where('@')].sum
+  where
+    dists = shelter_dists(board)
+
+broadcasts(board) = furthest(start) + dijkstra(start, next, goal: furthest(_) == 0).0
+  where
+    dists = shelter_dists(board)
+    start = board.where('@').list
+    furthest(robots) = robots.map(dists[_]).max
+    move(robots, d) = robots.map(p => if board[p + d] == '#' then p else p + d)
+    next(robots) = [(moved, 1 + furthest(moved) - here) for d in DIRS4 let moved = move(robots, d)]
+      where
+        here = furthest(robots)
+
+part1 = regions.map(moves).product
+part2 = regions.map(broadcasts).product
